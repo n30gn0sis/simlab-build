@@ -92,6 +92,7 @@ closed and what it newly opened (NVMe link width).
 - **Huge pages, CPU pinning beyond the socket split** — only on measured need.
 - **Full APT mirror** — curated bundle chosen; unplanned `apt install` on the gapped box fails by design.
 - **Line-rate retention of 4 × 10GbE** — explicitly not a goal; retention is bounded and enforced.
+- **A bundle pipeline in this repo** (2026-12-01, operator) — superseded. The kit (`sim-lab-basic`) cuts, verifies and installs the bundle, and rehearses both on Proxmox; the scripts here are kept for history. The AWS end-to-end rehearsal planned on 2026-10-20 is superseded with it and was never run.
 - **Dell firmware in the bundle** (2026-09-25, operator) — handled on the R770 directly. `dell/` carries only a README saying so, and `r770-bundle.sh verify` does not check it. Licensed GNS3 appliances remain the one manual bundle category.
 - **iDRAC and PERC work on the R770** (2026-09-24, operator) — no firmware updates, controller settings, virtual-media changes or out-of-band actions, and nothing queries either. Accepted risks: PERC key custody is not established (losing the key loses the VD), and iDRAC is not a proven recovery path for Phase 5 (`netplan try` + saved rollback are the protection).
 

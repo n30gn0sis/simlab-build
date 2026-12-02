@@ -24,6 +24,7 @@ This is the definitive list of everything the air-gapped R770 build needs, what 
 | Dell firmware (added 2026-09-25) | **Not a bundle item** (operator): handled on the R770 directly. `dell/` keeps a README saying so; `r770-bundle.sh verify` no longer checks it, so it cannot block `--strict`. §7 is reference-only |
 | iDRAC / PERC (added 2026-09-24) | **No iDRAC or PERC work on the R770** (operator). No firmware, controller-setting, virtual-media or out-of-band actions; nothing queries either. PERC key custody and the iDRAC recovery-path gate are accepted risks (`PRD.md` §6). The Dell firmware checklist (§7) is therefore reference-only. |
 | Fetch in sections (added 2026-09-14) | `scripts/r770-offline-fetch.sh --only s,s` / `--skip s,s` / `--list` / `--dry-run`. Stages run in a fixed order; `--only` never implies the manifest stage (finish with `--only manifest`, or the builder); a sectioned run appends to `BUNDLE_NOTES.md`. `r770-build-bundle.sh` passes the flags through but still pauses, regenerates the manifest and gates `--strict`, so a partial bundle fails the gate by design. |
+| Pipeline of record (added 2026-12-01) | **The kit's `staging/`** (`sim-lab-basic`, operator). It owns the pin block and the verifier for any bundle that goes to the R770. This repo's fetch, build, verify and preflight scripts are superseded and kept for history; the rows above record how they were decided. The AWS end-to-end rehearsal (2026-10-20) is superseded by the kit's Proxmox rehearsal |
 
 ---
 

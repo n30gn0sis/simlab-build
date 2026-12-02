@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# SUPERSEDED 2026-12-01 (operator): the bundle pipeline of record is the kit's
+# staging/ (sim-lab-basic). Kept for history; do not cut a bundle for the R770
+# with this copy. See state/BUILD-STATE.md, Log, 2026-12-01.
+#
 # r770-offline-fetch.sh — build the air-gap supply bundle for the R770 lab server.
 #
 # v3.6 (2026-09-14): sections, and any container runtime.

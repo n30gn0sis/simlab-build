@@ -15,6 +15,8 @@ weaken the check.
 not to look. Where a second statement of a fact is legitimate, the row below
 **names it**. Where a row says "sole", there is genuinely nowhere else.
 
+> **2026-12-01 (operator):** the bundle pipeline of record is the kit's (`sim-lab-basic`, `staging/`). Its fetch script's pin block is the one pin owner for any bundle that goes to the R770, and its `r770-bundle.sh` is the verifier. The first two rows below still describe, and `tests/owners.bats` still enforces, the superseded copies kept in this repo, so that this repo stays consistent with itself.
+
 | Fact | Owner | Permitted restatements | Enforced |
 |---|---|---|---|
 | Version pins — every value set in the `# ── pins: review each refresh cycle ──` block of `scripts/r770-offline-fetch.sh` (enumerated below) | `scripts/r770-offline-fetch.sh` pin block | none (sole) | yes — `tests/owners.bats` |

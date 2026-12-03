@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 #
+# MOVED 2026-12-03 (operator's decision of 2026-12-01): this script now lives
+# in the kit, sim-lab-basic scripts/, and ships in every bundle as
+# kit/scripts/. The kit's copy is the one the R770 runs, and its LAYOUT table
+# owns the storage layout. Kept here for history; do not run this copy on the
+# R770. See state/BUILD-STATE.md, Log, 2026-12-01.
+#
 # r770-storage-apply.sh — Phase 3: create the lab LVs in VG ubuntu-vg0.
 #
 # Runs ON the R770, as root. It never names a block device: it acts only on

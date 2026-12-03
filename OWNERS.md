@@ -15,13 +15,15 @@ weaken the check.
 not to look. Where a second statement of a fact is legitimate, the row below
 **names it**. Where a row says "sole", there is genuinely nowhere else.
 
+> **2026-12-01 (operator):** the bundle pipeline of record is the kit's (`sim-lab-basic`, `staging/`). Its fetch script's pin block is the one pin owner for any bundle that goes to the R770, and its `r770-bundle.sh` is the verifier. The first two rows below still describe, and `tests/owners.bats` still enforces, the superseded copies kept in this repo, so that this repo stays consistent with itself.
+
 | Fact | Owner | Permitted restatements | Enforced |
 |---|---|---|---|
 | Version pins — every value set in the `# ── pins: review each refresh cycle ──` block of `scripts/r770-offline-fetch.sh` (enumerated below) | `scripts/r770-offline-fetch.sh` pin block | none (sole) | yes — `tests/owners.bats` |
 | The verify command | `scripts/r770-bundle.sh` | none (sole); every operational route must *reference* it by name | yes — `tests/no-legacy-manifest.bats` asserts the reference exists in each route |
 | Hardware of record, phase status, unknowns | `state/BUILD-STATE.md` | `PRD.md` §7 and §11 · `docs/plans/r770-network-lab-buildout.md` §2, §3, §12 — see "Hardware of record" below | partly — the free-extent figure only |
 | Free-extent capacity in VG `ubuntu-vg0` | `state/BUILD-STATE.md` (hardware of record) | `PRD.md` · `docs/plans/r770-network-lab-buildout.md` §3 | yes — two checks in `tests/owners.bats` |
-| LV layout (names, sizes, filesystems, mount points) | `docs/plans/r770-network-lab-buildout.md` §3.2 | `scripts/r770-storage-apply.sh` `LAYOUT` — it runs on the air-gapped host where the repo does not | yes — `tests/storage-apply.bats` compares the two |
+| LV layout (names, sizes, filesystems, mount points) | **The kit** (`sim-lab-basic`): the `LAYOUT` table in its `scripts/r770-storage-apply.sh`, since 2026-12-03 | `docs/plans/r770-network-lab-buildout.md` §3.2 (the design it came from) · this repo's superseded `scripts/r770-storage-apply.sh` | here, only that the two local copies agree — `tests/storage-apply.bats`; the kit's own suite keeps its table equal to its import preflight's list |
 | Bundle sizes, file counts and cycle history | `state/inventory/bundles.md` | none (sole) | partly — the retention-estimate sizes only |
 | Decisions of record (staging host, OS, transfer media, cadence, pin policy) | `docs/plans/r770-dependency-manifest.md` §0 | `CLAUDE.md` "Decisions of record" · `PRD.md` §6 — see "Decisions of record" below | partly — the RHEL/Ubuntu staging-host fact only |
 | Success criteria | `PRD.md` §10 | none (sole) | no |

@@ -1,5 +1,7 @@
 # AWS end-to-end rehearsal — implementation plan
 
+> **SUPERSEDED 2026-12-01, never run** (operator). Do not execute this plan. The kit's Proxmox rehearsal replaces it: `sim-lab-basic` `docs/superpowers/specs/2026-12-01-phase3-in-rehearsal-design.md`. Kept as written, for the record.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Cut a bundle on an internet-connected staging instance, move it on an EBS "transfer volume" to a bare-metal instance that has never had a route out, install the lab there from the bundle's own installer, and record the result.

@@ -118,6 +118,8 @@ Four 10GbE feeds cannot be retained at line rate on this chassis — nor is that
 
 ### 3.2 Layout — new LVs in the existing VG `ubuntu-vg0`
 
+> **Owner moved (2026-12-03).** The layout's owner is now the `LAYOUT` table in the kit's `scripts/r770-storage-apply.sh` (`sim-lab-basic`), the script the R770 runs from the bundle. This section is the design that table came from. Change the kit's table first; a change made only here changes nothing on the R770.
+
 Created from the ≈6.84 TiB of free extents. Keep ~10% of the VG unallocated as emergency/expansion reserve. **The VG is not renamed** — `vg_lab` was a planning name; renaming the VG that carries a mounted root filesystem is risk with no benefit.
 
 | LV | Mount | FS | Size | Contents |

@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 #
+# SUPERSEDED 2026-12-01 (operator): the bundle pipeline of record is the kit's
+# staging/ (sim-lab-basic). Kept for history; do not cut a bundle for the R770
+# with this copy. See state/BUILD-STATE.md, Log, 2026-12-01.
+#
 # r770-staging-preflight.sh — decide whether THIS host may build a bundle.
 #
 # Runs before scripts/r770-offline-fetch.sh. Its whole value is failing early:

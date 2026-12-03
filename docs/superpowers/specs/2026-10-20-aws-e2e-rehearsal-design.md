@@ -1,6 +1,6 @@
 # End-to-end rehearsal on AWS: cut a bundle, install it offline
 
-**Date:** 2026-10-20 · **Status:** design approved in conversation, awaiting operator review of this text
+**Date:** 2026-10-20 · **Status:** **SUPERSEDED 2026-12-01, never run** (operator). The kit's Proxmox rehearsal replaces it: `sim-lab-basic` `docs/superpowers/specs/2026-12-01-phase3-in-rehearsal-design.md`. Kept as written, for the record
 **Goal (session):** "a full end to end test with bundle generation and offline testing with an instance"
 **Builds on:** the 2026-10-06 single-instance rehearsal (`sim-lab-basic` findings #11, this repo's #19)
 and the installer rehearsed on VM 9770 (`state/inventory/staging-installer-2026-10-04.md`).

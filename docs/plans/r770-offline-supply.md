@@ -29,7 +29,7 @@ Internet ──► Staging host (Ubuntu 24.04 VM + Docker)
 | Curated .deb bundle: every package from every build phase **plus dependencies** | archive.ubuntu.com / security.ubuntu.com | 3–6 GB |
 | Docker Engine debs (docker-ce, docker-ce-cli, containerd.io, buildx, compose plugin) + Docker's GPG key | download.docker.com | ~400 MB |
 
-The curated package list (full list lives in the fetch script): qemu-kvm/libvirt/virtinst stack, ovmf, bridge-utils, openvswitch-switch (cached even though deferred — costs nothing), nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, smartmontools, nvme-cli, ipmitool, ethtool, numactl, sysstat, tcpdump, tshark, tcpreplay, iperf3, fio, stress-ng, restic, easy-rsa, git, jq, tmux, htop, iotop, mtr-tiny, dnsutils, nmap, lsof, strace, lm-sensors, edac-utils, python3-venv/pip, dpkg-dev, cpu-checker, guestfs-tools, prometheus-node-exporter (descoped 2026-12-05; the kit's pipeline of record no longer fetches it) (deb is simpler than a container for host metrics).
+The curated package list (full list lives in the fetch script): qemu-kvm/libvirt/virtinst stack, ovmf, bridge-utils, openvswitch-switch (cached even though deferred — costs nothing), nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, smartmontools, nvme-cli, ipmitool, ethtool, numactl, sysstat, tcpdump, tshark, tcpreplay, iperf3, fio, stress-ng, restic, easy-rsa, git, jq, tmux, htop, iotop, mtr-tiny, dnsutils, nmap, lsof, strace, lm-sensors, edac-utils, python3-venv/pip, dpkg-dev, cpu-checker, guestfs-tools, prometheus-node-exporter (descoped 2026-12-05; the kit's pipeline of record no longer fetches it).
 
 **Two supply strategies — pick one:**
 

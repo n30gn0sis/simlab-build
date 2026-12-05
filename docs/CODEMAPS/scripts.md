@@ -76,7 +76,7 @@ allowlisted, canonical, mounted data-dir bind sources (`bind_sources config_stor
 
 ## r770-lab-ca.sh (307 lines) — R770, root
 `plan` (default, read-only) · `apply [--reissue-cert]` easy-rsa CA created only if absent (a partial PKI refuses),
-five-SAN `lab` cert issued if absent (reissue = revoke then rebuild), installed to `/etc/nginx/ssl/` · `verify` chain,
+four-SAN `lab` cert issued if absent (reissue = revoke then rebuild), installed to `/etc/nginx/ssl/` · `verify` chain,
 SANs, expiry, key mode · `export-ca` prints the CA certificate.
 
 ## r770-portal.sh (503 lines) — R770, root

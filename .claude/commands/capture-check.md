@@ -9,7 +9,7 @@ Collect, over SSH, from all three independent sources:
 
 1. **NIC level** — `ethtool -S <iface>` deltas over a sampling window: `rx_dropped`, ring/fifo overruns, per-queue drops. Also confirm the port's required state: promisc on, no IP, GRO/LRO/TSO/GSO/checksum offloads OFF (`ethtool -k`), ring at discovered max, pause frames off.
 2. **Arkime** — its capture stats / drop counters (API or stats page via the portal).
-3. **Zeek** — `capture_loss` log values for the window (must sit ≈ 0%; alert threshold 0.5%).
+3. **Zeek** — `capture_loss` log values for the window (must sit ≈ 0%; above 0.5% is DEGRADED).
 
 Then reconcile: the three must agree. For a quantitative check, tcpreplay a reference PCAP with a known packet count into a designated test feed and compare against Arkime's indexed count.
 

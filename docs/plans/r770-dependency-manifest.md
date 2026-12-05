@@ -66,8 +66,8 @@ Restore: `docker load -i malcolm-images-${MALCOLM_VER}.tar.gz`, then run Malcolm
 | Image | Pin |
 |---|---|
 | *(monitoring images)* | Monitoring images: descoped 2026-12-05 (the superseded fetch script in this repo still lists them; the kit's does not) |
-| nginx | stable |
-| registry | 2 |
+| nginx | stable (superseded script only; the kit dropped it 2026-09-21) |
+| registry | 2 (superseded script only; the kit dropped it 2026-09-21) |
 | squidfunk/mkdocs-material | latest (pin once standardized) |
 
 Bundle path `docker/monitoring-images.tar.gz` (name kept; it now carries only the mkdocs-material image).

@@ -40,7 +40,7 @@ Zeek/Arkime *metadata* (the searchable index) has its own longer retention, mana
 
 ## Lab health
 
-There is no monitoring stack and no alerting (descoped 2026-12-05). Read capture drops from Arkime's stats page and from Zeek's `capture_loss.log`. Check disk space with `df -h /data/pcap /data/index` over SSH. If something looks wrong, ask the operator.
+There is no monitoring stack and no alerting (descoped 2026-12-05). Read capture drops from Arkime's stats page and from Zeek's `capture_loss.log` (in Dashboards). Check disk space with `df -h /data/pcap /data/index` over SSH. If something looks wrong, ask the operator.
 
 ## Air-gap rules
 

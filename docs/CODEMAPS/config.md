@@ -19,7 +19,7 @@ browser ──443──▶ nginx (R770)  portal.lab ─▶ config/portal/index.h
 | `config/nginx/snippets/lab-tls.conf` | 13 | internal CA cert (`r770-lab-ca.sh`), one cert with four SANs |
 | `config/nginx/snippets/lab-headers.conf` | 13 | server-level security headers (HSTS one day, nosniff, SAMEORIGIN, referrer policy) |
 | `config/nginx/snippets/lab-auth.conf` | 13 | basic auth, included by portal and docs only (GNS3 and Malcolm bring their own login) |
-| `config/portal/index.html` | 13 | static landing page linking the four names |
+| `config/portal/index.html` | 13 | static landing page linking the three sites (malcolm, gns3, docs) |
 | `config/docs/mkdocs.yml` | 13 | builds `docs/analyst-wiki/` into docs.lab |
 | `config/gns3/gns3_server.conf.template` | 8 | `__PASSWORD__` / `__JWT__` tokens filled at install; config dir must be owned by the service user |
 | `config/malcolm/malcolm-config.json` | 10 | the config `r770-malcolm-deploy.sh configure` imports: storage off the defaults (`pcapDir`/`indexDir` under `/data`), `processUserId`/`processGroupId`, Suricata off; zero credential keys |
@@ -30,4 +30,4 @@ Malcolm's installer is driven non-interactively from `malcolm-config.json` (runb
 
 Secrets never live in `config/`: the CA key, htpasswd, GNS3 password and JWT are generated on the box.
 
-Proposed, not applied: per-person accounts replacing the shared basic-auth user across nginx, Malcolm, GNS3 and Grafana. Design in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md`; nothing under `config/` reflects it yet.
+Proposed, not applied: per-person accounts replacing the shared basic-auth user across nginx, Malcolm and GNS3. Design in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md`; nothing under `config/` reflects it yet.

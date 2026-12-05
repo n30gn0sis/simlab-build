@@ -10,7 +10,7 @@ and `docs/plans/r770-dependency-manifest.md`.
 | 1 apt | archive.ubuntu.com via a build container (curated deb set, incl. the Malcolm installer's python deps and python3-venv for GNS3) | `apt/` |
 | 2 iso | releases.ubuntu.com | `isos/` |
 | 3 malcolm | github.com (release tarball), ghcr.io / docker hub image set | `malcolm/` |
-| 4 monitoring + portal | docker hub, ghcr.io: prometheus, alertmanager, blackbox-exporter, grafana-oss, cadvisor, nginx, registry, mkdocs-material, plus alpine/debian/netshoot utility images | `docker/` + `docker/monitoring-image-list.txt` |
+| 4 portal images (monitoring descoped 2026-12-05; the superseded script still fetches its images) | docker hub, ghcr.io: nginx, registry, mkdocs-material, plus alpine/debian/netshoot utility images | `docker/` + `docker/monitoring-image-list.txt` |
 | 5 gns3 | pypi.org wheelhouse, cloud-images.ubuntu.com, cirros, alpine | `gns3/`, `images/` |
 | 6 gns3 appliances | github.com GNS3 registry; mikrotik.com, opnsense.org | `gns3/appliances/` (licensed vendor images are manual) |
 | 7 enrichment | iana.org, ieee.org OUI, publicsuffix.org, emergingthreats.net, wireshark.org manuf | `enrichment/` |
@@ -28,5 +28,5 @@ bash, shellcheck, bats (tests) · git · Claude Code plugins: superpowers, ecc (
 
 ## Known traps (recorded in the fetch script header and runbooks)
 - A GitHub release tag does not prove an image exists at that tag: verify the image reference, not the version.
-- cadvisor moved registries; pins that resolve on one host may 404 on another.
+- Registries move (cadvisor did, before monitoring was descoped); pins that resolve on one host may 404 on another.
 - The `--pack` carry-file re-runs the entire fetch on extraction.

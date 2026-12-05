@@ -1,6 +1,6 @@
 ---
 description: Run the validation suite (whole or one area) against the R770
-argument-hint: [host|cpu|memory|storage|network|virt|gns3|wan|capture|monitoring|backup]
+argument-hint: [host|cpu|memory|storage|network|virt|gns3|wan|capture|backup]
 ---
 
 Run the validation suite from PRD §10 / buildout plan §13 against the R770 over SSH. Area filter: $ARGUMENTS (empty = everything that's been built so far per `state/BUILD-STATE.md` — never test phases not yet applied).

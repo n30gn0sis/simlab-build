@@ -5,7 +5,7 @@
 **Target OS:** Ubuntu Server 24.04 LTS (minimal, no desktop)
 **CPU:** 2 × Intel Xeon 6 Performance 6515P (dual-socket: 32 physical cores / 64 threads total)
 **Document date:** 2026-08-24
-**Scope:** Full-packet capture (Malcolm/Arkime/Zeek/OpenSearch), GNS3 simulated WAN, KVM/QEMU VMs, Docker services, internal portal, monitoring, backup.
+**Scope:** Full-packet capture (Malcolm/Arkime/Zeek/OpenSearch), GNS3 simulated WAN, KVM/QEMU VMs, Docker services, internal portal, backup.
 
 ---
 
@@ -32,14 +32,12 @@
   10.10.10.0/24         │                 10.10.10.31, SSH, HTTPS)    │
   network               │                                             │
                         │  ┌─ Nginx reverse proxy (portal.lab) ─────┐ │
-                        │  │   malcolm.lab · gns3.lab ·              │ │
-                        │  │   monitoring.lab · docs                 │ │
+                        │  │   malcolm.lab · gns3.lab · docs         │ │
                         │  └─────────────────────────────────────────┘ │
                         │  ┌─ Docker Engine ────────────────────────┐ │
                         │  │  Malcolm (Arkime, Zeek, OpenSearch,    │ │
                         │  │  Dashboards, Logstash, [Suricata off]) │ │
-                        │  │  Prometheus · Grafana · Alertmanager   │ │
-                        │  │  node_exporter · cAdvisor · MkDocs     │ │
+                        │  │  MkDocs                                │ │
                         │  └─────────────────────────────────────────┘ │
                         │  ┌─ KVM/QEMU + libvirt ───────────────────┐ │
                         │  │  GNS3 server + QEMU appliances         │ │
@@ -124,7 +122,7 @@ Created from the ≈6.84 TiB of free extents. Keep ~10% of the VG unallocated as
 
 | LV | Mount | FS | Size | Contents |
 |---|---|---|---|---|
-| lv_docker | `/var/lib/docker` | ext4 | 250 GiB | images, container layers, volumes for portal/monitoring |
+| lv_docker | `/var/lib/docker` | ext4 | 250 GiB | images, container layers, volumes for the portal |
 | lv_pcap | `/data/pcap` | **XFS** | **3.25 TiB** | Arkime raw PCAP (Malcolm bind-mount) + `raw/ cases/ temporary/ archived/` |
 | lv_index | `/data/index` | XFS | **1 TiB** | OpenSearch data (Malcolm bind-mount), Zeek/Arkime metadata |
 | lv_staging | `/data/staging` | XFS | 250 GiB | Imported-PCAP upload/staging area |
@@ -144,7 +142,7 @@ Mount options: `noatime` on all data LVs; use periodic `fstrim.timer` (weekly) r
 
 - Arkime: `freeSpaceG` floor on `/data/pcap` (≥ 5%), oldest-first deletion — but **only** within `raw/`; `cases/` and `archived/` are operator-curated and never auto-deleted.
 - OpenSearch ISM: sessions/Zeek indexes roll and delete at a target that keeps `/data/index` under 80%.
-- Prometheus alerts at 70/80/90% on every data LV.
+- No capacity alerts (monitoring descoped 2026-12-05, `PRD.md` §6): the free-space floors above act unannounced, so free space is checked by hand.
 - Nothing in `cases/` or `/srv/work` is ever deleted automatically.
 
 ---
@@ -214,7 +212,7 @@ Profile files are the library at `scenarios/profiles/*.conf` (format: `RATE_DOWN
 
 ### 4.5 Internal DNS / names
 
-dnsmasq (simplest fit: DNS + optional DHCP for lab bridges in one small service) serving `.lab` on the management interface and lab bridges: `portal.lab`, `malcolm.lab`, `gns3.lab`, `monitoring.lab`, `idrac.lab` (**discovery: iDRAC is 192.168.76.231, a different subnet from mgmt 10.10.10.0/24 — publish this A record only if a route genuinely exists, otherwise document it as OOB-only and do not create a name that resolves to something unreachable**). Chrony serves NTP to the lab from the host, syncing upstream from the mgmt network.
+dnsmasq (simplest fit: DNS + optional DHCP for lab bridges in one small service) serving `.lab` on the management interface and lab bridges: `portal.lab`, `malcolm.lab`, `gns3.lab`, `idrac.lab` (**discovery: iDRAC is 192.168.76.231, a different subnet from mgmt 10.10.10.0/24 — publish this A record only if a route genuinely exists, otherwise document it as OOB-only and do not create a name that resolves to something unreachable**). Chrony serves NTP to the lab from the host, syncing upstream from the mgmt network.
 
 ---
 
@@ -267,7 +265,7 @@ AF_PACKET first. It is the zero-extra-complexity path and on this hardware comfo
 - `ethtool -S <iface>` deltas: `rx_dropped`, ring overruns, per-queue drops
 - Arkime capture stats (its own drop counters, surfaced in Dashboards)
 - Zeek `capture_loss.log` (must stay ≈ 0%)
-- All three exported to Prometheus with alert thresholds; a validation script compares a known replayed traffic count (tcpreplay of a reference PCAP) against captured session counts.
+- Drop accounting is checked by hand from these three (no alerts — monitoring descoped 2026-12-05, `PRD.md` §6); a validation script compares a known replayed traffic count (tcpreplay of a reference PCAP) against captured session counts.
 - One of the replay runs is made **during an `fstrim -v /data/pcap`** (the weekly timer's pass trims the capture volume too; a staging trim pinned the disk for 20 min at 97 % IO pressure, 2026-10-09). Zero drops across it, or the PCAP mount leaves the timer's pass — Phase 2/3 storage design, mount policy.
 
 ### 7.5 Host-level tools
@@ -308,7 +306,7 @@ Discovery found the two capture quads on *different* sockets, which §12 said wo
 | Zeek workers (start: 1 worker/active feed + manager/logger) | capture | 3 | 8 GB |
 | Arkime capture + viewer | capture | 2 | 8 GB |
 | Logstash/Dashboards/other Malcolm services | capture | 1 | 6 GB |
-| Monitoring + portal containers | either | 0.5 | 2 GB |
+| Portal containers | either | 0.5 | 2 GB |
 | **Infrastructure subtotal** | | **~12.5 of 16** | **~64 GB** |
 | GNS3 + VMs + lab containers | lab | **16 guaranteed** (+ capture-socket slack when feeds are quiet) | 48 GB allocatable |
 | Page cache / headroom | both | ~3.5 | ~16 GB |
@@ -326,22 +324,20 @@ One caveat from the memory config: 4 DIMMs per socket populates only half of eac
 ## 9. Security Architecture
 
 - **SSH:** key-only, no root login, `AllowGroups` restricted, listening on management IP only. SFTP chroot or scoped account for PCAP import into `/data/staging`.
-- **Firewall:** UFW. Default deny inbound; allow from management subnet only: 22 (SSH), 443 (Nginx). Everything else — GNS3 API, OpenSearch, Dashboards, Grafana, Prometheus, cockpit if ever installed — binds to localhost/docker-internal and is reached exclusively through Nginx with TLS + auth. Enable sequence: identify current SSH source → insert allow rules → verify → enable (never lock yourself out).
+- **Firewall:** UFW. Default deny inbound; allow from management subnet only: 22 (SSH), 443 (Nginx). Everything else — GNS3 API, OpenSearch, Dashboards, cockpit if ever installed — binds to localhost/docker-internal and is reached exclusively through Nginx with TLS + auth. Enable sequence: identify current SSH source → insert allow rules → verify → enable (never lock yourself out).
 - **Malcolm behind the portal — measured, not assumed (staging rehearsal 2026-09-12, `state/inventory/malcolm-rehearsal-2026-09-12.md`).** Malcolm's stock compose publishes `nginx-proxy` on `0.0.0.0:443` and its installer has no setting for that bind, so compliance with the rule above is a one-line edit to `docker-compose.yml` after every installer run: `sed -i 's|^    - 0.0.0.0:443:443/tcp$|    - 127.0.0.1:8443:443/tcp|' docker-compose.yml`. A `docker-compose.override.yml` does **not** work — `scripts/control.py` passes `-f` explicitly. Behind the portal vhost (`config/nginx/malcolm.lab.conf`, TLS terminated by the portal, `proxy_pass https://127.0.0.1:8443` with Malcolm's self-signed cert unverified) every Malcolm site answered identically to direct access, every redirect was relative, and the stack came up healthy with all 132 outbound egress attempts dropped. Auth mode is `basic` (installer default); Keycloak is present but not in the auth path.
 - **Docker:** socket never exposed over TCP; no `--privileged` except where Malcolm's capture containers require documented `NET_ADMIN`/`NET_RAW`; membership in the `docker` group treated as root-equivalent and limited to admins + the gns3 service account (documented).
 - **libvirt:** local socket only, `libvirt` group membership restricted.
 - **Zones:** capture ports unaddressed (nothing to attack); lab NAT egress firewalled and default-off per bridge; lab fabric cannot reach the management plane (nft/UFW forward rules).
 - **Patching:** `unattended-upgrades` for security updates; Malcolm and GNS3 updated deliberately (pinned versions, changelog review) since they anchor investigations.
-- **Audit:** auditd with a modest ruleset (auth, sudo, netplan/UFW/libvirt config paths); rsyslog local with rotation; auth + audit summaries into the monitoring stack.
-- **Secrets:** none in the config repo — Malcolm auth, Grafana admin, GNS3 credentials in `/etc/…` mode-0600 files or Docker secrets, listed (by location, not value) in the build doc.
+- **Audit:** auditd with a modest ruleset (auth, sudo, netplan/UFW/libvirt config paths); rsyslog local with rotation.
+- **Secrets:** none in the config repo — Malcolm auth, GNS3 credentials in `/etc/…` mode-0600 files or Docker secrets, listed (by location, not value) in the build doc.
 
 ---
 
-## 10. Monitoring, Logging, Backup
+## 10. Logging, Backup
 
-- **Prometheus** (30-day retention on `/var/lib/docker` volume) scraping: node_exporter (host), cAdvisor (containers), blackbox_exporter (HTTP checks on portal/malcolm/gns3/monitoring vhosts + DNS + SSH banner), SMART/PERC textfile collectors (smartmontools + OS-side checks cron → node_exporter textfile), libvirt exporter (VM counts/CPU), and capture-drop metrics from §7.4.
-- **Grafana** dashboards: capture health (per-feed pps/drops), storage capacity/burn-rate (with days-to-full projection for `/data/pcap` and `/data/index`), host CPU per-core, RAM, disk latency, NIC errors, VM/container inventory, temperatures (via ipmi/redfish exporter from iDRAC if licensed).
-- **Alertmanager:** disk >70/80/90%, any capture drops sustained >0.1%, Zeek capture_loss >0.5%, OpenSearch red/yellow, RAID VD degraded, SMART failure, chrony unsynced, service down. Delivery initially to the portal + email if an internal relay exists (offline-friendly).
+- **Monitoring:** descoped 2026-12-05 — `PRD.md` §6.
 - **Logging:** journald capped (1 GB), rsyslog to `/var/log` with logrotate; Malcolm keeps its own component logs inside its volumes.
 - **Backup — Restic** to `/srv/backup` repo, nightly: `/etc`, Netplan, UFW rules, the config repo, libvirt XML dumps, GNS3 projects, Malcolm config (not indexes), docs, and *curated* case artifacts (`/data/pcap/cases`, `/srv/work` selections). Raw PCAP and OpenSearch indexes are **not** backed up (reproducible/expendable by policy). A local-only backup is half a backup: schedule a periodic copy of the Restic repo to external/remote storage — flagged as an open operational requirement.
 
@@ -356,7 +352,7 @@ Resolved by discovery, kept for the record: ~~usable storage capacity~~ (**7.68 
 1. **Management is a bond with a tagged VLAN**, raising the stakes on Phase 5 well above the "single static IP" this plan originally assumed. `lacp-trunk` (802.3ad, 2 × 25G) carrying `lacp-trunk.10`; a mistake in bond mode, slave membership, or the VLAN tag drops the only in-band path. `netplan try` is mandatory, the existing `/etc/netplan/00-h2-init.yaml` is saved and diffed first. With no out-of-band recovery path (no iDRAC work, accepted risk), a failed `netplan try` revert means someone at the console.
 2. **Retention is days, not weeks — and the previous estimate was ten times too optimistic.** The old §3.1 table was computed for 15 TB of PCAP while being labelled 1.5 TB. Corrected: 3.25 TiB of PCAP holds ~3.3 days at a sustained 100 Mbps and ~8 hours at 1 Gbps. Real feed rates are still unmeasured; measure in Phase 10 and set the Arkime free-space floor and OpenSearch ISM policy from data, not from this model. The 14 free drive bays are the escape hatch if the numbers land badly.
 3. **NVMe link width negotiated x2 of x4 — RESOLVED 2026-09-24: by design** (the PERC13 family runs NVMe drives at a maximum x2 lane width; Phase 2 assessment). Both drives report `x2 / x4`, i.e. half the available PCIe width and roughly half the per-drive bandwidth. This may be backplane bifurcation by design on a 16-slot backplane, or a seating/config issue. Sustained capture writes are exactly the workload that would notice. Investigate in Phase 2, *before* any performance tuning — measuring against a halved link and then "optimizing" is wasted work.
-4. **Single box, single RAID-1 VD.** Capture I/O, OpenSearch indexing, and VM disks share one mirror pair, and that pair is now known to be running at x2 link width (risk 3). NVMe mitigates contention, but the monitoring stack's disk-latency panels remain the tripwire. Mitigation if proven: populate free bays with direct-attached NVMe dedicated to PCAP.
+4. **Single box, single RAID-1 VD.** Capture I/O, OpenSearch indexing, and VM disks share one mirror pair, and that pair is now known to be running at x2 link width (risk 3). NVMe mitigates contention, but there is no latency monitoring (descoped, `PRD.md` §6); the signal is a measured capture-loss or indexing-lag finding. Mitigation if proven: populate free bays with direct-attached NVMe dedicated to PCAP.
 5. **Memory ceiling before CPU ceiling.** 128 GB splits ~64 GB per node; RAM is the binding constraint on lab size long before 32 cores saturate. Discovery improves the outlook: **8 of 32 DIMM slots are populated** (max 8 TB), so growth to 256 GB is straightforward and also fixes the half-channel bandwidth caveat (4 of 8 channels per socket, confirmed).
 6. **Malcolm resource appetite** — OpenSearch and Zeek sizing in §8 is a starting model; set worker counts and heap from measured feed rates, not defaults.
 7. **Backup escape** — until the Restic repo is copied off-box, a chassis loss loses everything. Operational owner still needed.
@@ -373,7 +369,7 @@ Resolved by discovery, kept for the record: ~~usable storage capacity~~ (**7.68 
 
 ## 13. Validation Suite (summary — full scripts land in the config repo)
 
-**Portal:** each `.lab` vhost resolves and answers over TLS with the internal CA trusted; `malcolm.lab` serves Arkime, Dashboards and NetBox through the proxy with no redirect escaping the vhost name (measured relative on 2026-09-12); nothing but the portal listens on `0.0.0.0:443`. Host: boot, SSH, chrony synced, DNS resolves `.lab` + upstream, apt healthy. CPU: `kvm-ok`, flags, 32 threads visible. Memory: 128 GB visible, EDAC clean. Storage: all LVs mounted with expected sizes, PERC VD optimal, SMART clean, fio baseline on a scratch file (never a raw device). Network: mgmt reachable, gateway, MTU, each capture port link/promisc/offloads-off verified. Virtualization: create → boot → network-test → destroy a cirros/ubuntu-cloud test VM. GNS3: service up, API auth, remote client connects, one QEMU node + one Docker node boot and pass traffic. WAN: apply 40 ms profile → ping shows +40 ms → clear → baseline returns; iperf3 confirms shaping. Capture: tcpreplay a reference PCAP into a feed → session count matches in Arkime, Zeek logs present, capture_loss ≈ 0, PCAP exports open cleanly in Wireshark. Monitoring: every target up in Prometheus, test alert fires. Backup: restore one file and one GNS3 project from Restic.
+**Portal:** each `.lab` vhost resolves and answers over TLS with the internal CA trusted; `malcolm.lab` serves Arkime, Dashboards and NetBox through the proxy with no redirect escaping the vhost name (measured relative on 2026-09-12); nothing but the portal listens on `0.0.0.0:443`. Host: boot, SSH, chrony synced, DNS resolves `.lab` + upstream, apt healthy. CPU: `kvm-ok`, flags, 32 threads visible. Memory: 128 GB visible, EDAC clean. Storage: all LVs mounted with expected sizes, PERC VD optimal, SMART clean, fio baseline on a scratch file (never a raw device). Network: mgmt reachable, gateway, MTU, each capture port link/promisc/offloads-off verified. Virtualization: create → boot → network-test → destroy a cirros/ubuntu-cloud test VM. GNS3: service up, API auth, remote client connects, one QEMU node + one Docker node boot and pass traffic. WAN: apply 40 ms profile → ping shows +40 ms → clear → baseline returns; iperf3 confirms shaping. Capture: tcpreplay a reference PCAP into a feed → session count matches in Arkime, Zeek logs present, capture_loss ≈ 0, PCAP exports open cleanly in Wireshark. Backup: restore one file and one GNS3 project from Restic.
 
 ---
 
@@ -393,7 +389,6 @@ Resolved by discovery, kept for the record: ~~usable storage capacity~~ (**7.68 
 ├── systemd/            # capture-prep@.service, gns3.service, timers
 ├── libvirt/            # domain/network XML templates
 ├── gns3/               # gns3_server.conf template
-├── containers/         # malcolm config deltas, monitoring compose, portal compose
-├── monitoring/         # prometheus rules, grafana dashboards (json)
+├── containers/         # malcolm config deltas, portal compose
 └── backups/            # restic policy, exclude lists (no secrets, ever)
 ```

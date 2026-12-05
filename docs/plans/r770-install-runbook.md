@@ -214,7 +214,7 @@ asserted against the list that travelled with it.
 ```bash
 cd /data/staging/bundle-YYYYMMDD
 docker load -i malcolm/malcolm-images-*.tar.gz
-docker load -i docker/monitoring-images.tar.gz
+docker load -i docker/monitoring-images.tar.gz   # name kept; now carries only the mkdocs-material image
 docker load -i gns3/docker-nodes/gns3-node-images.tar.gz
 ```
 
@@ -230,8 +230,8 @@ Verify against the bundle's own lists:
 For the other two pairs, compare directly:
 
 ```bash
-# docker image ls drops the default registry: docker.io/prom/prometheus:TAG is
-# listed as prom/prometheus:TAG, docker.io/library/nginx:TAG as nginx:TAG.
+# docker image ls drops the default registry: docker.io/squidfunk/mkdocs-material:TAG is
+# listed as squidfunk/mkdocs-material:TAG, docker.io/library/nginx:TAG as nginx:TAG.
 # Normalise both sides, or every docker.io image looks missing.
 norm() { sed -E 's#^docker\.io/library/##; s#^docker\.io/##'; }
 docker image ls --format '{{.Repository}}:{{.Tag}}' | norm | sort > /tmp/loaded.txt
@@ -532,10 +532,10 @@ risk of the air gap and belongs in the cycle log, not in a surprise.
 
 ---
 
-## Part 10 — Portal and monitoring  *(Phases 13, 14)*
+## Part 10 — Portal  *(Phase 13)*
 
-Prometheus, Grafana, alertmanager, cAdvisor and the MkDocs build image all come
-from the monitoring images loaded in Part 5. Internal CA only — the `.lab`
+The MkDocs build image comes from the monitoring-images tarball loaded in Part 5.
+Internal CA only — the `.lab`
 certificate comes from it (`r770-lab-ca.sh apply`, which installs
 `/etc/nginx/ssl/{lab.crt,lab.key,ca.crt}`); distribute the CA certificate to
 analyst browsers. No ACME, no Let's Encrypt: both need the internet.
@@ -559,7 +559,7 @@ Hand `lab-ca.crt` to analysts to install as a trusted root in their browsers
 ### 10.1 Portal
 
 Needs, in this order: `r770-lab-ca.sh apply` (10.0 — the three files above), the
-monitoring images loaded (Part 5 — `apply` builds the docs with the
+monitoring-images tarball loaded (Part 5; it now carries only the mkdocs image — `apply` builds the docs with the
 mkdocs-material image named in the bundle's `docker/monitoring-image-list.txt`,
 whose tag the fetch script's pin block owns) and Malcolm's `auth` (8.1a — its
 `nginx/htpasswd` becomes the portal's one analyst login). Until every one of
@@ -588,7 +588,7 @@ backs up `/etc/nginx` to a `0600` tarball in the `0700` directory
 `00-default-reject.conf` catch-all plus the `portal.lab`, `malcolm.lab` and
 `docs.lab` vhosts (enabled by symlink), and installs Malcolm's `nginx/htpasswd`
 as `/etc/nginx/lab.htpasswd` in one step at `0640 root:www-data` so all three
-names share one login. `gns3.lab` and `monitoring.lab` are not installed.
+names share one login. `gns3.lab` is not installed.
 **Any** failure after the backup — an install step or `nginx -t` — restores the
 backup, prints `FAIL` and the backup's path, and does not reload. It reloads
 nginx only if its config changed, so re-running it is safe; if nothing changed

@@ -29,7 +29,7 @@ Everything runs offline. There is no internet on this box — software, IDS rule
 | Quick spot-check that packets are flowing on an interface | `tcpdump` / `tshark` (pcapture group) | [CLI tools](cli-tools.md#spot-capture) |
 | Replay a reference PCAP into a capture feed | `tcpreplay` | [CLI tools](cli-tools.md#tcpreplay) |
 | Measure throughput or verify an impairment took effect | `iperf3`, `ping`, `mtr` | [CLI tools](cli-tools.md#throughput-and-path-testing) |
-| Check lab health, storage burn-rate, capture drops | Arkime stats · Zeek `capture_loss` · `df` | [Access & housekeeping](access.md#lab-health) |
+| Check lab health, free disk space, capture drops | Arkime stats · Zeek `capture_loss` · `df` | [Access & housekeeping](access.md#lab-health) |
 | Read tool documentation without internet | Offline docs mirrors | [Access & housekeeping](access.md#offline-documentation) |
 
 ## The one rule that protects your evidence

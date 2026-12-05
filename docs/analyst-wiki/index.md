@@ -29,7 +29,7 @@ Everything runs offline. There is no internet on this box — software, IDS rule
 | Quick spot-check that packets are flowing on an interface | `tcpdump` / `tshark` (pcapture group) | [CLI tools](cli-tools.md#spot-capture) |
 | Replay a reference PCAP into a capture feed | `tcpreplay` | [CLI tools](cli-tools.md#tcpreplay) |
 | Measure throughput or verify an impairment took effect | `iperf3`, `ping`, `mtr` | [CLI tools](cli-tools.md#throughput-and-path-testing) |
-| Check lab health, storage burn-rate, capture drops | Grafana | [Access & housekeeping](access.md#monitoring) |
+| Check lab health, storage burn-rate, capture drops | Arkime stats · Zeek `capture_loss` · `df` | [Access & housekeeping](access.md#lab-health) |
 | Read tool documentation without internet | Offline docs mirrors | [Access & housekeeping](access.md#offline-documentation) |
 
 ## The one rule that protects your evidence
@@ -40,14 +40,13 @@ Raw captured PCAP is **automatically deleted oldest-first** when the capture vol
 
 These are the things this guide deliberately does *not* state yet, because they depend on hardware discovery, build decisions, or measurement that hasn't happened:
 
-- **Final service URLs and hostnames.** The design calls for friendly internal names served through a portal (working names: `portal.lab`, `malcolm.lab`, `gns3.lab`, `monitoring.lab`), but nothing is live and names/addresses are unconfirmed.
+- **Final service URLs and hostnames.** The design calls for friendly internal names served through a portal (working names: `portal.lab`, `malcolm.lab`, `gns3.lab`), but nothing is live and names/addresses are unconfirmed.
 - **Retention windows.** Usable disk is now known — **7.68 TB on one RAID-1 volume**, with **3.25 TiB allocated to PCAP** — but PCAP retention still depends on measured feed rates, so the windows below remain estimates until the build measures real feeds. Plan on **days, not weeks**.
 - **Capture feed inventory.** Which physical ports carry which TAP/SPAN feeds, and their names, are set during build.
 - **Account provisioning.** How analysts get SSH keys, Malcolm logins, and GNS3 accounts — process TBD by the lab operator; a design is proposed in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md` and takes effect at build Phases 4, 8, 10, 13 and 14.
 - **Licensed GNS3 appliances.** Free/open-source appliances (VyOS, MikroTik CHR, OPNsense, FRR, etc.) are bundled; which licensed images (Cisco, Fortinet, Palo Alto) get staged depends on entitlement inventory, still open.
 - **Suricata.** Present inside Malcolm but **disabled** at initial build. If it is enabled later, IDS alerts appear as an additional data source; the CPU budget must be re-checked first.
 - **GeoIP.** Descoped — no MaxMind account. Geo fields (country, ASN maps) will be **absent** in Arkime and Dashboards unless this decision is reversed.
-- **Grafana dashboard inventory.** The planned panels (capture health, storage burn-rate, host health) firm up in the monitoring build phase.
 - **Windows endpoint VMs.** Not in the bundle (descoped). Lab endpoints are Linux (Ubuntu cloud image, Alpine, CirrOS, Docker nodes).
 
 ## Site navigation (for the MkDocs build)

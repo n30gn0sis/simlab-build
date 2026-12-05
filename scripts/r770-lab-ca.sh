@@ -2,7 +2,7 @@
 #
 # r770-lab-ca.sh — internal easy-rsa CA for the analyst stack's TLS.
 #
-# Runs ON the target box, as root. Owns one CA and one five-name server
+# Runs ON the target box, as root. Owns one CA and one four-name server
 # certificate (CN=lab), installed where config/nginx/snippets/lab-tls.conf
 # expects them. Never regenerates an existing CA: a new CA silently
 # invalidates every client that trusted the old one (the 2026-09-16 lesson).
@@ -30,7 +30,7 @@
 #   LABCA_DIR        CA working dir + pki root      (default /etc/r770-ca)
 #   LABCA_SSL_DIR     nginx TLS install dir          (default /etc/nginx/ssl)
 #   LABCA_EASYRSA     path to the easyrsa script     (default /usr/share/easy-rsa/easyrsa)
-#   LABCA_NAMES       space-separated SAN names      (default "portal.lab malcolm.lab docs.lab gns3.lab monitoring.lab")
+#   LABCA_NAMES       space-separated SAN names      (default "portal.lab malcolm.lab docs.lab gns3.lab")
 #   LABCA_MIN_DAYS    verify's expiry floor, in days (default 30)
 #
 # "root-owned" for the installed files is achieved by requiring root to run
@@ -41,7 +41,7 @@ set -uo pipefail
 LABCA_DIR="${LABCA_DIR:-/etc/r770-ca}"
 LABCA_SSL_DIR="${LABCA_SSL_DIR:-/etc/nginx/ssl}"
 LABCA_EASYRSA="${LABCA_EASYRSA:-/usr/share/easy-rsa/easyrsa}"
-LABCA_NAMES="${LABCA_NAMES:-portal.lab malcolm.lab docs.lab gns3.lab monitoring.lab}"
+LABCA_NAMES="${LABCA_NAMES:-portal.lab malcolm.lab docs.lab gns3.lab}"
 LABCA_MIN_DAYS="${LABCA_MIN_DAYS:-30}"
 
 PKI_DIR="$LABCA_DIR/pki"

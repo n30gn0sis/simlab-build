@@ -50,7 +50,8 @@
 # "portal malcolm docs"), PORTAL_BACKUP_DIR (default /var/backups/r770-portal),
 # PORTAL_WWW_GROUP (default www-data), PORTAL_MKDOCS_IMAGE (default: the
 # mkdocs-material entry of the bundle's docker/monitoring-image-list.txt,
-# which the fetch script's pin block owns — see OWNERS.md).
+# which the fetch script's pin block owns — see OWNERS.md). The file keeps
+# its name but, with monitoring descoped (2026-12-05), lists only that image.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -62,7 +63,9 @@ MALCOLM_HTPASSWD="${PORTAL_MALCOLM_HTPASSWD:-/opt/malcolm/malcolm/nginx/htpasswd
 SITES="${PORTAL_SITES:-portal malcolm docs}"
 BACKUP_DIR="${PORTAL_BACKUP_DIR:-/var/backups/r770-portal}"
 WWW_GROUP="${PORTAL_WWW_GROUP:-www-data}"
-# site/ sits at the bundle root, beside docker/monitoring-image-list.txt.
+# site/ sits at the bundle root, beside docker/monitoring-image-list.txt (the
+# name is kept; the list, and monitoring-images.tar.gz, now carry only the
+# mkdocs-material image).
 IMAGE_LIST="$SITE/../docker/monitoring-image-list.txt"
 DEFAULT_VHOST="00-default-reject.conf"
 DOCS_STAMP=".r770-source.sha256"
@@ -288,7 +291,7 @@ preflight() {
     if [ -n "$MKDOCS_IMAGE" ]; then
         image_id >/dev/null
         check $? "mkdocs image loaded" \
-            "mkdocs image $MKDOCS_IMAGE is not loaded — load the bundle's monitoring images first (runbook Part 5)"
+            "mkdocs image $MKDOCS_IMAGE is not loaded — load the bundle's docker/monitoring-images.tar.gz first (it now carries only the mkdocs-material image; runbook Part 5)"
     fi
     return "$bad"
 }

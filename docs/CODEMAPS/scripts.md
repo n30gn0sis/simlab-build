@@ -25,7 +25,7 @@ r770-ufw.sh             plan → apply → confirm → verify; revert  (GATED; 2
 `--list`/`--dry-run` answer before any runtime is needed, `--only` never implies manifest, sectioned runs append to notes.
 Runtime: `STAGING_CTR`, else docker, podman, nerdctl; `ctr_save` adds `--multi-image-archive` when `save --help` offers it.
 Stages, resumable via stamp files: 0 preflight egress · 1 apt · 2 ubuntu iso · 3 malcolm ·
-4 monitoring+portal images · 5 gns3 server+wheelhouse+base images · 6 gns3 appliances ·
+4 portal images (the superseded script's stage still named monitoring; descoped 2026-12-05) · 5 gns3 server+wheelhouse+base images · 6 gns3 appliances ·
 7 enrichment · 8 docs mirrors · 9 manual reminders · 10 site · 11 manifest.
 Helpers: `note ctr_save have stamped stamp_done fetch seed seed_glob resolve_latest_tag`.
 `resolve_latest_tag <api-url>` — named guard around `curl | grep -m1 '"tag_name"' | sed ...` (used for the VyOS
@@ -76,7 +76,7 @@ allowlisted, canonical, mounted data-dir bind sources (`bind_sources config_stor
 
 ## r770-lab-ca.sh (307 lines) — R770, root
 `plan` (default, read-only) · `apply [--reissue-cert]` easy-rsa CA created only if absent (a partial PKI refuses),
-five-SAN `lab` cert issued if absent (reissue = revoke then rebuild), installed to `/etc/nginx/ssl/` · `verify` chain,
+four-SAN `lab` cert issued if absent (reissue = revoke then rebuild), installed to `/etc/nginx/ssl/` · `verify` chain,
 SANs, expiry, key mode · `export-ca` prints the CA certificate.
 
 ## r770-portal.sh (503 lines) — R770, root

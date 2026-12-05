@@ -237,6 +237,8 @@ runs, so you can run any subset and come back for the rest:
 ./scripts/r770-offline-fetch.sh --only manifest           # last: manifest + verifier copy
 ```
 
+The `monitoring` stage's images and pins are descoped 2026-12-05; the kit's pipeline of record no longer fetches these.
+
 Stages: `preflight apt iso malcolm monitoring gns3 appliances enrichment docs
 manual manifest`. `--only` never implies `manifest`; a sectioned run appends a
 dated header to `BUNDLE_NOTES.md` instead of starting it over. `--list` reports
@@ -295,7 +297,7 @@ Also confirm in `BUNDLE_NOTES.md`: no unresolved `WARN` lines (ET rules 410, VyO
 
 ## Refresh cadence and pin review
 
-**Decided cadence: ad-hoc** (initial build; no fixed schedule). **Pin policy (2026-09-04): bump moved pins at cut time** rather than shipping stale — nothing is deployed to migrate, and an ad-hoc bundle may sit for months. Grafana is the standing exception. Accepted, documented risk: host security updates, ET rules, and OUI data only refresh when a new bundle is cut. When cutting a refresh bundle, review the pin block at the top of `scripts/r770-offline-fetch.sh` — it is the sole owner of current pin values (see `OWNERS.md`) — against each pin's upstream source:
+**Decided cadence: ad-hoc** (initial build; no fixed schedule). **Pin policy (2026-09-04): bump moved pins at cut time** rather than shipping stale — nothing is deployed to migrate, and an ad-hoc bundle may sit for months. Grafana was the standing exception (moot: monitoring descoped 2026-12-05). Accepted, documented risk: host security updates, ET rules, and OUI data only refresh when a new bundle is cut. When cutting a refresh bundle, review the pin block at the top of `scripts/r770-offline-fetch.sh` — it is the sole owner of current pin values (see `OWNERS.md`) — against each pin's upstream source:
 
 | Pin | Where to check |
 |---|---|
@@ -307,7 +309,7 @@ Also confirm in `BUNDLE_NOTES.md`: no unresolved `WARN` lines (ET rules 410, VyO
 | `FRR_IMG` | quay.io/repository/frrouting/frr?tab=tags |
 | `STRONGSWAN_IMG` | hub.docker.com/r/strongx509/strongswan/tags |
 | `ET_SURICATA_PATH` | rules.emergingthreats.net (matches noble's Suricata 7.0.x; ET returns 410 when a branch retires — script checks) |
-| Monitoring tags (prometheus, alertmanager, blackbox, cadvisor, grafana-oss) | upstream GitHub releases (grafana-oss is held below 13.x — see the pin block for the standing-exception note) |
+| Monitoring tags (prometheus, alertmanager, blackbox, cadvisor, grafana-oss) | upstream GitHub releases (grafana-oss is held below 13.x — see the pin block for the standing-exception note; descoped 2026-12-05; the kit's pipeline of record no longer fetches these) |
 
 VyOS rolling and Alpine are resolved to latest automatically at build time (GitHub API / `latest-releases.yaml`).
 
@@ -322,7 +324,6 @@ VyOS rolling and Alpine are resolved to latest automatically at build time (GitH
 | Rules/OUI silently stale (ad-hoc cadence) | WARN lines in `BUNDLE_NOTES.md`; treat unresolved WARNs as a gate in Step 5; staleness is an accepted, documented risk |
 | Vendor appliance images exceed media | Step 0B inventory sizes the media before fetch day — **still open, and the one genuinely unbounded item in this cycle** |
 | Docker inside an LXC container | Step 1.0 — use a VM. `systemd-detect-virt` must not say `lxc` |
-| Grafana 12→13 major jump breaks dashboards | Held at 12.1.0; upgrade deliberately in its own cycle |
 
 ## Success criteria
 

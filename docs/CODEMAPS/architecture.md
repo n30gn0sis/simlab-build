@@ -36,7 +36,7 @@ Egress is dropped in both OUTPUT and DOCKER-USER so containers are cut off too.
 ## Phase chain (state/BUILD-STATE.md)
 1 discover → 2 firmware/RAID → 3 storage → 4 base OS → 5 mgmt network → 6 docker →
 7 kvm/bridges → 8 gns3 → 9 capture ports → 10 malcolm → 11 mirror feed →
-12 wan impairment → 13 portal/tls/docs → 14 monitoring → 15 backup → 16 validation
+12 wan impairment → 13 portal/tls/docs → 14 capture validation → 15 backup → 16 validation
 
 ## Guardrails
 - `CLAUDE.md` rules 1–8; `.claude/settings.json` denies disk-destroying tools outright

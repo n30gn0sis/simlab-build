@@ -11,14 +11,15 @@ This is the definitive list of everything the air-gapped R770 build needs, what 
 
 | Decision | Choice |
 |---|---|
-| Scope | Everything in the supply plan: OS/APT, Docker, Malcolm, monitoring stack, GNS3, VM images, enrichment/rules, Dell firmware checklist, docs mirrors |
+| Scope | Everything in the supply plan: OS/APT, Docker, Malcolm, GNS3, VM images, enrichment/rules, Dell firmware checklist, docs mirrors |
 | APT strategy | Curated bundle (exact package set + deps resolved in clean `ubuntu:24.04` container) — not a partial mirror |
 | Staging host | **Default: a dedicated Proxmox VM running Ubuntu 24.04 with Docker CE**, ~300 GB disk (changed 2026-09-04, operator approved; was RHEL 8 with Docker Engine). Rationale for the default: Docker CE is a first-party path on Ubuntu rather than a third-party repo outside Red Hat support that conflicts with the `container-tools` module; it matches the bundle's target OS; the VM can be snapshotted before fetch day; and it removes the SELinux `:Z` bind-mount risk entirely (Ubuntu uses AppArmor). **Supported alternative, added 2026-09-11 (operator approved): RHEL 8 with rootful podman** from `container-tools` — *not* Docker CE, which is precisely the conflict above. The fetch was already portable: every Ubuntu-specific command runs inside a clean `ubuntu:24.04` container, and both bind mounts already carry `:Z`. What the RHEL path adds is `scripts/r770-staging-preflight.sh`, which refuses a host that cannot produce a valid bundle — podman below 3.0 (no `--multi-image-archive`, so the tarballs would be unreadable by the R770's Docker), rootless podman, Docker CE on RHEL, or an LXC container. Either host must be a **VM, not an LXC container**: Docker there needs `nesting=1`/`keyctl=1` and still fights overlayfs. |
 | Transfer media | 256 GB+ USB/NVMe, **ext4** |
 | GeoIP enrichment | **Descoped** — no MaxMind account; Malcolm runs without geo tagging. Reversible: v2 of the fetch script has the working GeoLite2 block if this changes |
 | GNS3 images | Free/open-source set scripted; Cisco + commercial firewall images manual (checklist below) |
 | Refresh cadence | Ad-hoc / one-time initial build; no fixed schedule. Accepted risk: host security updates, ET rules only refresh when a new bundle is cut |
-| Pin policy (added 2026-09-04) | **Bump moved pins at cut time rather than shipping stale**, since ad-hoc cadence means a bundle may sit for months and nothing is yet deployed to migrate. The one standing exception is grafana-oss, held below 13.x until dashboards are reviewed. Every bump is recorded in `state/inventory/pin-review-<date>.md` |
+| Pin policy (added 2026-09-04) | **Bump moved pins at cut time rather than shipping stale**, since ad-hoc cadence means a bundle may sit for months and nothing is yet deployed to migrate. The grafana-oss hold that was the standing exception is moot: monitoring descoped 2026-12-05. Every bump is recorded in `state/inventory/pin-review-<date>.md` |
+| Monitoring (added 2026-12-05) | **Monitoring descoped (2026-12-05, operator).** No Prometheus, Grafana, Alertmanager, blackbox-exporter, cAdvisor or node_exporter, and no `monitoring.lab`; accepted risks in `PRD.md` §6. The grafana-oss hold is moot. The superseded fetch script in this repo still lists the monitoring images; the kit's pipeline of record does not. |
 | Drive helper script | **Superseded 2026-09-09**: `scripts/r770-bundle.sh verify` is the gate. Was: manual `sha256sum -c`, which cannot see unmanifested files. |
 | Staging container runtime (added 2026-09-14) | **Any runtime, judged by capability, not name** (operator approved 2026-09-14). `STAGING_CTR=<command>` if set, else docker, podman, nerdctl. `scripts/r770-staging-preflight.sh` probes that the engine answers `info`, that a container has egress, and that `save` writes docker-archive (`manifest.json` in the tar) — the one format the R770's `docker load` reads. Rootless podman and Docker CE on RHEL are now **warnings** (exit 2, disposition before fetch day), not refusals; no runtime, an unresponsive engine, podman below 3.0, and an LXC host remain refusals. The recommended default above is unchanged. |
 | Dell firmware (added 2026-09-25) | **Not a bundle item** (operator): handled on the R770 directly. `dell/` keeps a README saying so; `r770-bundle.sh verify` no longer checks it, so it cannot block `--strict`. §7 is reference-only |
@@ -41,7 +42,7 @@ Curated package list (script is authoritative):
 
 - **Virtualization:** qemu-kvm, qemu-system-x86, qemu-utils, libvirt-daemon-system, libvirt-clients, virtinst, ovmf, bridge-utils, cpu-checker, guestfs-tools
 - **Switching (deferred but cached):** openvswitch-switch
-- **Host services:** nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, easy-rsa, restic, prometheus-node-exporter
+- **Host services:** nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, easy-rsa, restic
 - **Storage/HW:** smartmontools, nvme-cli, ipmitool, edac-utils, lm-sensors
 - **Network/capture/perf:** ethtool, numactl, sysstat, tcpdump, tshark, tcpreplay, iperf3, fio, stress-ng, mtr-tiny, traceroute, dnsutils, net-tools, nmap
 - **Admin:** git, jq, tmux, htop, iotop, curl, wget, vim, lsof, strace, unzip, zip, python3-venv, python3-pip, python3-yaml (the `scen-*` harness parses `run.yaml`), dpkg-dev, rsync
@@ -60,20 +61,16 @@ Curated package list (script is authoritative):
 
 Restore: `docker load -i malcolm-images-${MALCOLM_VER}.tar.gz`, then run Malcolm's install/configure scripts (find images locally, never pull). The full Malcolm ISO is **not** bundled (Ubuntu stays the host OS); grab a copy manually only if you want the recovery/reference option.
 
-## 3. Monitoring / portal container images — scripted §4
+## 3. Portal container images — scripted §4
 
 | Image | Pin |
 |---|---|
-| prom/prometheus | see pin block, `scripts/r770-offline-fetch.sh` |
-| prom/alertmanager | see pin block, `scripts/r770-offline-fetch.sh` *(last bumped 2026-09-04 — `state/inventory/pin-review-2026-09-04.md`)* |
-| prom/blackbox-exporter | see pin block, `scripts/r770-offline-fetch.sh` |
-| grafana/grafana-oss | see pin block — **held below 13.x** (policy: §0; review dashboards before jumping majors) |
-| **ghcr.io/google/cadvisor** | see pin block, `scripts/r770-offline-fetch.sh` *(last bumped 2026-09-04 — `state/inventory/pin-review-2026-09-04.md`; **registry corrected 2026-09-08** — `gcr.io/cadvisor/cadvisor` is abandoned and 404s for both the old and new tag)* |
-| nginx | stable |
-| registry | 2 |
+| *(monitoring images)* | Monitoring images: descoped 2026-12-05 (the superseded fetch script in this repo still lists them; the kit's does not) |
+| nginx | stable (superseded script only; the kit dropped it 2026-09-21) |
+| registry | 2 (superseded script only; the kit dropped it 2026-09-21) |
 | squidfunk/mkdocs-material | latest (pin once standardized) |
 
-Bundle path `docker/monitoring-images.tar.gz`, ~3 GB.
+Bundle path `docker/monitoring-images.tar.gz` (name kept; it now carries only the mkdocs-material image).
 
 ## 4. GNS3 — scripted §5 + §6, licensed parts manual
 
@@ -161,7 +158,7 @@ Ubuntu SHA256SUMS + GPG sig (scripted, verified on staging), Docker repo key (sc
 |---|---|
 | Ubuntu ISO + APT + Docker debs | 7–10 GB |
 | Malcolm images + install pkg | 25–35 GB |
-| Monitoring/portal images | 3 GB |
+| Portal images | 3 GB |
 | GNS3 wheelhouse + free appliances + docker nodes | 5–7 GB |
 | VM base images | 1 GB |
 | Enrichment/rules | <0.5 GB |

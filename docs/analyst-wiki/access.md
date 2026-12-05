@@ -10,14 +10,14 @@ All analyst access happens over the **management network**. The capture side of 
 
 | Access | Mechanism | Notes |
 |---|---|---|
-| Web services | HTTPS through the Nginx portal | One entry point fans out to Malcolm, GNS3, Grafana, and the docs site. Final URLs **(TBD)** — working names are `portal.lab`, `malcolm.lab`, `gns3.lab`, `monitoring.lab` |
+| Web services | HTTPS through the Nginx portal | One entry point fans out to Malcolm, GNS3, and the docs site. Final URLs **(TBD)** — working names are `portal.lab`, `malcolm.lab`, `gns3.lab` |
 | Shell | SSH, **key-only** (no passwords, no root login) | Management IP only. Key enrollment process **(TBD** — proposed: send your public key to the lab operator; design in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md`**)** |
 | PCAP drop-off | SFTP to the staging area | Scoped account; see [Importing PCAP](malcolm.md#importing-pcap) |
 | GNS3 desktop client | Connects to the GNS3 server API through the portal | Same credentials as the GNS3 web UI |
 
 **TLS certificates:** the lab has no public CA. Services present certificates from the lab's **internal CA** — you will need to trust the internal CA certificate on your workstation once (browser + OS store), or you'll see warnings on every service. Get the CA cert from the lab operator.
 
-**Logins:** GNS3 v3 enforces its own authentication, Malcolm has its own account system, and Grafana has its own admin/viewer accounts. These are separate credential sets **(TBD** until provisioning is defined — the proposed model is in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md`**)**.
+**Logins:** GNS3 v3 enforces its own authentication, and Malcolm has its own account system. These are separate credential sets **(TBD** until provisioning is defined — the proposed model is in `docs/superpowers/specs/2026-09-14-account-provisioning-design.md`**)**.
 
 ## Storage and retention
 
@@ -38,15 +38,9 @@ Zeek/Arkime *metadata* (the searchable index) has its own longer retention, mana
 
 **Backups:** configs, GNS3 projects, curated case artifacts, and workspace selections are backed up nightly. Raw PCAP and search indexes are **not** backed up, by policy. If it only exists in `raw/`, it isn't protected.
 
-## Monitoring
+## Lab health
 
-Grafana (via the portal) is the lab's health view. The dashboards worth an analyst's attention:
-
-- **Capture health** — per-feed packet rates and drop counters. If drops are non-zero during your capture window, your PCAP has holes; check before drawing conclusions from absence of traffic.
-- **Storage burn-rate** — days-to-full projection for the PCAP and index volumes. This tells you how long `raw/` retention effectively is right now.
-- **Host health** — CPU, RAM, disk latency. Useful before launching a heavy GNS3 topology.
-
-Alerting (disk thresholds, sustained capture drops, service down) goes to the portal. Exact dashboard inventory firms up during the monitoring build phase **(TBD)**.
+There is no monitoring stack and no alerting (descoped 2026-12-05). Read capture drops from Arkime's stats page and from Zeek's `capture_loss.log` (in Dashboards). Check disk space with `df -h /data/pcap /data/index` over SSH. If something looks wrong, ask the operator.
 
 ## Air-gap rules
 

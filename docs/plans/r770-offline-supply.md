@@ -29,7 +29,7 @@ Internet ──► Staging host (Ubuntu 24.04 VM + Docker)
 | Curated .deb bundle: every package from every build phase **plus dependencies** | archive.ubuntu.com / security.ubuntu.com | 3–6 GB |
 | Docker Engine debs (docker-ce, docker-ce-cli, containerd.io, buildx, compose plugin) + Docker's GPG key | download.docker.com | ~400 MB |
 
-The curated package list (full list lives in the fetch script): qemu-kvm/libvirt/virtinst stack, ovmf, bridge-utils, openvswitch-switch (cached even though deferred — costs nothing), nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, smartmontools, nvme-cli, ipmitool, ethtool, numactl, sysstat, tcpdump, tshark, tcpreplay, iperf3, fio, stress-ng, restic, easy-rsa, git, jq, tmux, htop, iotop, mtr-tiny, dnsutils, nmap, lsof, strace, lm-sensors, edac-utils, python3-venv/pip, dpkg-dev, cpu-checker, guestfs-tools, prometheus-node-exporter (deb is simpler than a container for host metrics).
+The curated package list (full list lives in the fetch script): qemu-kvm/libvirt/virtinst stack, ovmf, bridge-utils, openvswitch-switch (cached even though deferred — costs nothing), nginx, dnsmasq, chrony, auditd, ufw, lvm2, xfsprogs, smartmontools, nvme-cli, ipmitool, ethtool, numactl, sysstat, tcpdump, tshark, tcpreplay, iperf3, fio, stress-ng, restic, easy-rsa, git, jq, tmux, htop, iotop, mtr-tiny, dnsutils, nmap, lsof, strace, lm-sensors, edac-utils, python3-venv/pip, dpkg-dev, cpu-checker, guestfs-tools, prometheus-node-exporter (descoped 2026-12-05; the kit's pipeline of record no longer fetches it).
 
 **Two supply strategies — pick one:**
 
@@ -53,6 +53,8 @@ On the R770: `docker load -i malcolm-images-<ver>.tar`, then run Malcolm's insta
 ### 1.3 Other container images
 
 Pull + `docker save` on staging: `prom/prometheus`, `grafana/grafana-oss`, `prom/alertmanager`, `prom/blackbox-exporter`, `gcr.io/cadvisor/cadvisor`, `nginx:stable`, `registry:2` (optional local registry), `squidfunk/mkdocs-material` (docs builds). ~2–3 GB total. Pin tags — never `latest` — so the gapped box is reproducible.
+
+The Prometheus, Grafana, Alertmanager, blackbox and cAdvisor images above: descoped 2026-12-05; the kit's pipeline of record no longer fetches these.
 
 ### 1.4 GNS3
 
@@ -90,7 +92,7 @@ Ubuntu archive GPG keys, Docker repo key, Malcolm release signatures/checksums, 
 ## 2. What changes on the R770 for air-gap
 
 1. **APT sources replaced** — `/etc/apt/sources.list.d/` points only at the local repo (`deb [signed-by=...] http://portal.lab/apt noble main` or a `file:/srv/repo` line). Upstream lists removed, `unattended-upgrades` disabled or pointed at the local repo (updates then arrive by bundle, deliberately).
-2. **Remove/neutralize phone-home components** — `snapd` removed (nothing in this build needs it), MOTD news off, Ubuntu Pro/ESM apt hooks disabled, Grafana analytics/update-check off, OpenSearch/Dashboards telemetry off, Docker configured with no registry mirrors (or only the local `registry:2`).
+2. **Remove/neutralize phone-home components** — `snapd` removed (nothing in this build needs it), MOTD news off, Ubuntu Pro/ESM apt hooks disabled, Grafana analytics/update-check off (moot: descoped 2026-12-05), OpenSearch/Dashboards telemetry off, Docker configured with no registry mirrors (or only the local `registry:2`).
 3. **Time** — chrony becomes the lab's stratum source: prefer a GPS/PPS or radio reference if available; otherwise free-running local clock with `local stratum 10`, and all VMs/containers/appliances sync to the host. Arkime/Zeek correlation depends on this — document the drift expectation.
 4. **DNS** — dnsmasq is authoritative for `.lab` with **no upstream forwarders** (`no-resolv`), returning NXDOMAIN for the internet instead of timing out — many tools behave much better with fast NXDOMAIN than with hangs.
 5. **TLS** — internal CA (easy-rsa, generated on the gapped box or a gapped admin machine), portal/malcolm/gns3 certs issued from it, CA cert distributed to analyst browsers. No ACME/Let's Encrypt.
@@ -116,7 +118,7 @@ Ubuntu archive GPG keys, Docker repo key, Malcolm release signatures/checksums, 
 |---|---|
 | Ubuntu ISO + curated APT bundle + Docker debs | ~6–9 GB |
 | Malcolm images + install pkg (+ optional ISO copy) | ~25–35 GB |
-| Monitoring/portal images | ~3 GB |
+| Portal images (monitoring images descoped 2026-12-05) | ~3 GB |
 | GNS3 wheelhouse + cloud/test images | ~2 GB |
 | Enrichment/rules/GeoIP | ~1 GB |
 | Dell firmware/tools | ~2–5 GB |

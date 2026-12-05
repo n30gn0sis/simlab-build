@@ -25,7 +25,7 @@ setup() {
     export LABCA_DIR="$BATS_TEST_TMPDIR/ca"
     export LABCA_SSL_DIR="$BATS_TEST_TMPDIR/ssl"
     export LABCA_EASYRSA="$BIN/easyrsa-real"
-    export LABCA_NAMES="portal.lab malcolm.lab docs.lab gns3.lab monitoring.lab"
+    export LABCA_NAMES="portal.lab malcolm.lab docs.lab gns3.lab"
     export LABCA_MIN_DAYS=30
     export FAKE_UID=0
     mkdir -p "$BIN" "$REAL" "$S"
@@ -42,7 +42,7 @@ setup() {
 
     # openssl: verify / -ext subjectAltName / -checkend / -pubkey / pkey
     # -pubout, all answered from knobs. Defaults make everything PASS.
-    printf 'X509v3 Subject Alternative Name:\n    DNS:portal.lab, DNS:malcolm.lab, DNS:docs.lab, DNS:gns3.lab, DNS:monitoring.lab\n' > "$S/openssl_san"
+    printf 'X509v3 Subject Alternative Name:\n    DNS:portal.lab, DNS:malcolm.lab, DNS:docs.lab, DNS:gns3.lab\n' > "$S/openssl_san"
     echo "PUBKEY-MATCH" > "$S/openssl_pubkey_crt"
     echo "PUBKEY-MATCH" > "$S/openssl_pubkey_key"
     stub openssl '
@@ -173,6 +173,15 @@ snapshot() { find "$LABCA_DIR" "$LABCA_SSL_DIR" -type f -exec sha256sum {} + 2>/
     [ ! -e "$LABCA_SSL_DIR" ]
 }
 
+@test "the default SAN list is the four names, with no monitoring.lab" {
+    unset LABCA_NAMES
+    run run_ca plan
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"DNS:portal.lab,DNS:malcolm.lab,DNS:docs.lab,DNS:gns3.lab"* ]]
+    [[ "$output" != *"monitoring.lab"* ]]
+}
+
 @test "no arguments means plan" {
     run run_ca
     [ "$status" -eq 0 ]
@@ -278,12 +287,12 @@ snapshot() { find "$LABCA_DIR" "$LABCA_SSL_DIR" -type f -exec sha256sum {} + 2>/
     [ -z "$output" ]
 }
 
-@test "the build-server-full invocation carries all five SAN names" {
+@test "the build-server-full invocation carries all four SAN names" {
     run run_ca apply
     [ "$status" -eq 0 ]
     line=$(grep 'build-server-full' "$S/easyrsa_calls")
     echo "$line"
-    for n in portal.lab malcolm.lab docs.lab gns3.lab monitoring.lab; do
+    for n in portal.lab malcolm.lab docs.lab gns3.lab; do
         [[ "$line" == *"DNS:$n"* ]]
     done
     [[ "$line" == *"--pki-dir=$LABCA_DIR/pki"* ]]
@@ -432,7 +441,7 @@ snapshot() { find "$LABCA_DIR" "$LABCA_SSL_DIR" -type f -exec sha256sum {} + 2>/
     run run_ca verify
     echo "$output"
     [ "$status" -eq 0 ]
-    [ "$(grep -c '^PASS' <<< "$output")" -eq 10 ]
+    [ "$(grep -c '^PASS' <<< "$output")" -eq 9 ]
     [ "$(grep -c '^FAIL' <<< "$output")" -eq 0 ]
 }
 
@@ -452,13 +461,21 @@ snapshot() { find "$LABCA_DIR" "$LABCA_SSL_DIR" -type f -exec sha256sum {} + 2>/
     [ "$status" -eq 1 ]
     [[ "$output" == *"FAIL    SAN missing DNS:docs.lab"* ]]
     [[ "$output" == *"FAIL    SAN missing DNS:gns3.lab"* ]]
-    [[ "$output" == *"FAIL    SAN missing DNS:monitoring.lab"* ]]
     [[ "$output" == *"PASS    SAN has DNS:portal.lab"* ]]
+}
+
+@test "verify still PASSes an installed cert that carries an extra monitoring.lab SAN" {
+    run_ca apply
+    printf 'X509v3 Subject Alternative Name:\n    DNS:portal.lab, DNS:malcolm.lab, DNS:docs.lab, DNS:gns3.lab, DNS:monitoring.lab\n' > "$S/openssl_san"
+    run run_ca verify
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^FAIL' <<< "$output")" -eq 0 ]
 }
 
 @test "verify fails when a SAN entry is a longer name, not an exact token match" {
     run_ca apply
-    printf 'X509v3 Subject Alternative Name:\n    DNS:portal.labx, DNS:malcolm.lab, DNS:docs.lab, DNS:gns3.lab, DNS:monitoring.lab\n' > "$S/openssl_san"
+    printf 'X509v3 Subject Alternative Name:\n    DNS:portal.labx, DNS:malcolm.lab, DNS:docs.lab, DNS:gns3.lab\n' > "$S/openssl_san"
     run run_ca verify
     echo "$output"
     [ "$status" -eq 1 ]

@@ -22,7 +22,7 @@ Network analysts need to capture and analyse real traffic, rebuild network topol
 | User | Today | Trigger | Success state |
 |---|---|---|---|
 | **Network analysts** | *Assumption:* per-laptop tools, no shared capture store | A TAP/SPAN feed or PCAP to examine; a topology or protocol behaviour to test | Search (Arkime), metadata (Zeek), dashboards, PCAP import/export, GNS3 topologies, WAN impairment and per-analyst workspaces in one place, with evidence protected by policy |
-| **Lab operator** (also the builder) | Builds and feeds the box by hand from a staging host | A build phase, a bundle refresh, an alert, an account request | Repeatable build, monitoring/alerting, retention enforced, backup/restore proven, bundles refreshed on demand |
+| **Lab operator** (also the builder) | Builds and feeds the box by hand from a staging host | A build phase, a bundle refresh, an account request | Repeatable build, retention enforced, backup/restore proven, bundles refreshed on demand |
 
 **Job to be done.** When I have traffic or a topology to investigate inside the gap, I want one platform that captures, simulates and impairs, so I can finish the analysis without leaving the environment.
 
@@ -37,7 +37,7 @@ One air-gapped Ubuntu Server 24.04 LTS host that concurrently provides:
 1. **Capture & analysis** — Malcolm (version pin owned by `scripts/r770-offline-fetch.sh` — see `OWNERS.md`) (Docker Compose: Arkime, Zeek, OpenSearch + Dashboards, Logstash/Filebeat; Suricata present but disabled) ingesting up to 4 active physical 10GbE TAP/SPAN feeds plus a virtual mirror of lab traffic plus imported PCAPs.
 2. **Simulation** — GNS3 server (version pin owned by `scripts/r770-offline-fetch.sh` — see `OWNERS.md`; venv install) running QEMU appliances (VyOS, MikroTik CHR, OPNsense, FRR, OpenWrt; licensed Cisco/Fortinet/PA images if entitled) and Docker nodes over KVM/libvirt.
 3. **WAN emulation** — `tc`/`netem` profile library (`wan-apply` / `wan-show` / `wan-clear`) with branch-wan, satellite, poor-broadband, and asymmetric profiles.
-4. **Services** — Nginx portal (`portal.lab` → `malcolm.lab`, `gns3.lab`, `monitoring.lab`, docs), dnsmasq (`.lab`, no forwarders), chrony (lab time source), Prometheus/Grafana/Alertmanager monitoring, Restic backup, MkDocs analyst wiki, internal CA (easy-rsa).
+4. **Services** — Nginx portal (`portal.lab` → `malcolm.lab`, `gns3.lab`, docs), dnsmasq (`.lab`, no forwarders), chrony (lab time source), Restic backup, MkDocs analyst wiki, internal CA (easy-rsa).
 
 All software arrives via a versioned offline bundle built on an internet-connected Ubuntu 24.04 staging VM — or, since 2026-09-14, any host whose container runtime passes the staging preflight's capability probes — by `scripts/r770-offline-fetch.sh` (resumable, proxy-aware, cross-bundle seeding, runnable a section at a time), transferred on checksummed ext4 media.
 
@@ -93,6 +93,7 @@ closed and what it newly opened (NVMe link width).
 - **Full APT mirror** — curated bundle chosen; unplanned `apt install` on the gapped box fails by design.
 - **Line-rate retention of 4 × 10GbE** — explicitly not a goal; retention is bounded and enforced.
 - **A bundle pipeline in this repo** (2026-12-01, operator) — superseded. The kit (`sim-lab-basic`) cuts, verifies and installs the bundle, and rehearses both on Proxmox; the scripts here are kept for history. The AWS end-to-end rehearsal planned on 2026-10-20 is superseded with it and was never run.
+- **Monitoring descoped (2026-12-05, operator).** No Prometheus, Grafana, Alertmanager, blackbox-exporter, cAdvisor or node_exporter, and no `monitoring.lab`. Accepted risks: (1) no capture-drop alerts — drop accounting stays manual via `/capture-check` (ethtool, Arkime stats, Zeek `capture_loss`); (2) no disk 70/80/90 % or burn-rate alerts — the `raw/` free-space floor still acts, unannounced; (3) no disk-latency tripwire for the shared RAID-1 volume (§11 risk 4).
 - **Dell firmware in the bundle** (2026-09-25, operator) — handled on the R770 directly. `dell/` carries only a README saying so, and `r770-bundle.sh verify` does not check it. Licensed GNS3 appliances remain the one manual bundle category.
 - **iDRAC and PERC work on the R770** (2026-09-24, operator) — no firmware updates, controller settings, virtual-media changes or out-of-band actions, and nothing queries either. Accepted risks: PERC key custody is not established (losing the key loses the VD), and iDRAC is not a proven recovery path for Phase 5 (`netplan try` + saved rollback are the protection).
 
@@ -104,19 +105,19 @@ closed and what it newly opened (NVMe link width).
 
 **Security:** SSH key-only on mgmt IP; UFW default-deny with mgmt-subnet-only 22/443; every web service localhost-bound behind Nginx TLS+auth; Docker socket never on TCP; capture containers get only documented `NET_ADMIN`/`NET_RAW`; auditd; secrets never in git.
 
-**Monitoring:** Prometheus + Grafana + Alertmanager; capture-drop accounting from three independent sources (ethtool, Arkime stats, Zeek capture_loss) with alerts; storage burn-rate with days-to-full; disk 70/80/90% alerts.
+**Capture-drop accounting:** three independent sources (ethtool, Arkime stats, Zeek capture_loss), checked by hand — monitoring descoped, §6.
 
 ## 8. Offline Supply Chain Requirements
 
 - Bundle built by `scripts/r770-offline-fetch.sh` on a **dedicated Proxmox VM running Ubuntu 24.04 + Docker CE** (changed from RHEL 8, operator approved 2026-09-04 — see dependency manifest §0); proxy-aware, resumable, seeds from previous bundle; scripted size — see `state/inventory/bundles.md` for measured cycle sizes — plus manual Dell firmware and licensed GNS3 images (10–100+ GB). Runtime policy since 2026-09-14: any container runtime that answers `info` and writes docker-archive is accepted, judged by the preflight rather than by name (manifest §0); the fetch runs whole or a section at a time (`--only`, `--skip`, `--list`).
-- Pins: see the pin block in `scripts/r770-offline-fetch.sh` (reviewed 2026-09-04, evidence in `state/inventory/pin-review-2026-09-04.md`). Policy: bump moved pins at cut time; grafana is the standing exception.
+- Pins: see the pin block in `scripts/r770-offline-fetch.sh` (reviewed 2026-09-04, evidence in `state/inventory/pin-review-2026-09-04.md`). Policy: bump moved pins at cut time.
 - Trust established on staging (GPG/sha256 verification), asserted across the gap by `MANIFEST.sha256`, re-verified on the R770 before import; previous bundle retained as rollback; each cycle logged in `inventory/bundles.md`.
 - Cadence: ad-hoc (accepted, documented risk: security updates and rules staleness between bundles).
 - Open manual items: Dell service-tag downloads; licensed GNS3 appliance entitlement inventory; site media-scan policy confirmation.
 
 ## 9. Operating Model & Safety (binding on the build agent)
 
-Work proceeds in 16 dependency-ordered phases (discovery → BIOS/firmware → storage → base OS → mgmt networking → Docker → KVM → GNS3 → capture-prep → Malcolm → mirror/import → WAN scripts → portal/DNS/docs → monitoring → backup → full validation). For every phase: inspect → report → state assumptions → classify destructiveness → produce exact commands → execute only when authorized → validate → record → provide rollback.
+Work proceeds in 16 dependency-ordered phases (discovery → BIOS/firmware → storage → base OS → mgmt networking → Docker → KVM → GNS3 → capture-prep → Malcolm → mirror/import → WAN scripts → portal/DNS/docs → capture validation suite → backup → full validation). For every phase: inspect → report → state assumptions → classify destructiveness → produce exact commands → execute only when authorized → validate → record → provide rollback.
 
 Claude Code is the build agent that executes these phases from the staging host over SSH under `CLAUDE.md`; it is a tool, not a user.
 
@@ -132,7 +133,6 @@ Hard rules: never guess device/interface names; never touch RAID, partitions, bo
 - **GNS3:** service up, authenticated API via portal, remote client connects, one QEMU node + one Docker node pass traffic.
 - **WAN:** apply 40 ms profile → ping shows ~+40 ms → clear → baseline returns; iperf3 confirms shaping.
 - **Capture:** tcpreplay of a reference PCAP → Arkime session count matches, Zeek logs present, capture_loss ≈ 0, exports open in Wireshark.
-- **Monitoring:** all Prometheus targets up; a test alert fires.
 - **Backup:** one file and one GNS3 project restored from Restic.
 
 ## 11. Key Risks & Unknowns — **re-dispositioned after Phase 1 (2026-09-03)**
@@ -144,7 +144,7 @@ Hard rules: never guess device/interface names; never touch RAID, partitions, bo
 1. **Management is a bond + tagged VLAN**, not a single addressed port, which raises Phase 5 from medium to high consequence. A mistake in bond mode, slave membership, or the VLAN tag drops the only in-band path.
 2. **Retention is days, not weeks — and the prior model was 10× optimistic.** The buildout plan's retention table was computed for 15 TB while labelled 1.5 TB; corrected, 3.25 TiB of PCAP holds ~3.3 days at 100 Mbps and ~8 hours at 1 Gbps. All figures remain models until feed rates are measured in Phase 10. The 14 free drive bays are the escape hatch.
 3. **NVMe link width x2 of x4 — NEW.** Half the per-drive bandwidth. Backplane bifurcation by design, or a fault? **Resolved 2026-09-24: by design** — the PERC13 family runs NVMe drives at a maximum x2 lane width (Phase 2 assessment).
-4. **One RAID-1 VD shared** by capture I/O, indexing and VM disks — now known to be running at half link width. Disk-latency monitoring is the tripwire; dedicated PCAP NVMe in the free bays is the fix if proven.
+4. **One RAID-1 VD shared** by capture I/O, indexing and VM disks — now known to be running at half link width. No latency monitoring (descoped, §6): the signal is a measured capture-loss or indexing-lag finding; dedicated PCAP NVMe in the free bays is the fix if proven.
 5. **RAM is the binding constraint** for lab size, not CPU. Outlook improved: 8 of 32 DIMM slots populated, so 256 GB is a simple upgrade that also fixes the half-channel bandwidth caveat.
 6. **Backup escapes the chassis only** when the Restic repo is copied off-box — owner still needed.
 7. **Licensed appliance inventory** still open — sizes the transfer media and lab capability.
@@ -153,7 +153,7 @@ Hard rules: never guess device/interface names; never touch RAID, partitions, bo
 ## 12. Deliverables
 
 1. The built, validated R770 (phases 1–16 complete).
-2. `/opt/network-lab-config/` git repo on the box (inventory, netplan versions, scripts, systemd units, libvirt templates, monitoring rules, backup policy).
+2. `/opt/network-lab-config/` git repo on the box (inventory, netplan versions, scripts, systemd units, libvirt templates, backup policy).
 3. Final build document (system, hardware, networking, virtualization, GNS3, containers, capture, security, recovery).
 4. Analyst wiki served via the portal (source in `docs/analyst-wiki/`).
 5. Repeatable offline bundle pipeline (fetch script + runbook + manifest + logged cycles).

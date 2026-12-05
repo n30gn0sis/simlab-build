@@ -9,7 +9,7 @@ Import a bundle on the R770 over SSH, following supply plan §3 and the import o
 2. Confirm the previous bundle still exists on the box — it is the rollback. Never delete it during import.
 3. Import in order, each step gated and verified:
    a. `apt/` → local repo directory; point APT sources at it (this edits `/etc/apt/sources.list.d/` — show current vs proposed and get confirmation); `apt update` must succeed against the local repo only.
-   b. `docker load` the Malcolm, monitoring, and gns3-node tarballs; verify loaded tags against the bundle's image-list files.
+   b. `docker load` the Malcolm, docs-build (`monitoring-images.tar.gz`) and gns3-node tarballs; verify loaded tags against the bundle's image-list files.
    c. Wheelhouse, `.gns3a` definitions, appliance images, VM base images, enrichment data, docs mirrors into their target paths per the buildout plan.
 4. Validate: `apt install --dry-run` of a bundle package, `docker image ls` shows expected tags, gns3-server importable from the venv (if that phase is built).
 5. Log the cycle in `state/inventory/bundles.md` (date, versions, hashes, who carried the media) and update `state/BUILD-STATE.md`.

@@ -41,7 +41,7 @@ This is a shared box. Router/firewall appliances cost real RAM (commonly 2–4 G
 
 - Prefer Docker nodes and built-in switches over VMs wherever the job allows.
 - Stop topologies when you're done for the day; projects keep their state.
-- Check the Grafana host dashboard before launching something huge.
+- Check free RAM and CPU on the GNS3 server summary (or run `free -h` over SSH) before launching something huge.
 
 ## Analyzing lab traffic
 
